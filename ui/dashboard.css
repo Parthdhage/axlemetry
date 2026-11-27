@@ -17,6 +17,8 @@
   color: var(--ax-text);
 }
 .stApp [data-testid="stHeader"] { background: transparent; }
+.st-key-about_axlemetry { display: flex; justify-content: flex-end; }
+.stApp [data-testid="stText"] { color: var(--ax-muted); line-height: 1.65; white-space: pre-wrap; }
 .stApp [data-testid="stAppDeployButton"] { display: none; }
 .stMainBlockContainer { max-width: 1120px; padding-top: 3.5rem; }
 .stApp h1, .stApp h2, .stApp h3 { font-family: var(--ax-display); color: var(--ax-text); }
@@ -260,13 +262,12 @@
   align-items: center;
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid #96afe0;
+  border: 1px solid transparent;
   border-radius: 10px;
-  background: #edf4ff;
-  color: var(--ax-accent);
-  font: italic 800 1.05rem var(--ax-wordmark);
-  letter-spacing: .14em;
-  text-transform: uppercase;
+  background: transparent;
+  color: var(--ax-muted);
+  font: 400 .8rem var(--ax-display);
+  letter-spacing: .02em;
   text-decoration: none;
 }
 .stApp .ax-signature:hover, .stApp .ax-signature:focus-visible {

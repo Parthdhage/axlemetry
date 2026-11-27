@@ -2,7 +2,7 @@
 
 Use simultaneous voltage and discharge-current magnitudes at one DC boundary.
 E02 assumes constant power over the supplied duration. See OpenStax,
-University Physics Volume 2, section 9.5 and docs/calculation-inventory.md.
+University Physics Volume 2, section 9.5 and docs/model-assumptions.md.
 """
 
 import argparse
@@ -16,7 +16,7 @@ import guardrails
 
 UNITS = UnitRegistry(non_int_type=Decimal)
 PI = Decimal(str(pi))
-VERSION = "0.3.1-rc1"
+VERSION = "0.5.1-rc1"
 REFERENCES = {
     "R01": "https://openstax.org/books/university-physics-volume-2/pages/9-5-electrical-energy-and-power",
     "R02": "https://openstax.org/books/university-physics-volume-2/pages/9-3-resistivity-and-resistance",
@@ -297,6 +297,30 @@ def solve_check(name, entries, linked_fields=()):
     return value
 
 
+INPUT_UNITS = {
+    "V": ("V", "mV"), "A": ("A", "mA"), "W": ("W", "kW"),
+    "Wh": ("Wh", "kWh"), "h": ("h", "min", "s"),
+    "kg": ("kg", "g", "lb"), "N": ("N", "kN"),
+    "m": ("m", "mm", "cm", "in"), "m/s": ("m/s", "km/h", "mph"),
+    "N·m": ("N·m", "lbf·ft"), "mm²": ("mm²", "m²"),
+    "fraction": ("fraction", "%"),
+}
+PINT_NAMES = {"N·m": "newton*meter", "lbf·ft": "force_pound*foot",
+              "mm²": "mm**2", "m²": "m**2", "fraction": "dimensionless"}
+
+
+def convert_input(value, from_unit, to_unit):
+    """Convert a field within its declared unit choices, preserving Decimal values."""
+    choices = INPUT_UNITS.get(to_unit, (to_unit,))
+    if from_unit not in choices:
+        raise ValueError(f"{from_unit} is unsupported for a {to_unit} input")
+    number = guardrails.read_field(value, "Input", "nonnegative")
+    if from_unit == to_unit:
+        return str(number)
+    return str(UNITS.Quantity(number, PINT_NAMES.get(from_unit, from_unit)).to(
+        PINT_NAMES.get(to_unit, to_unit)).magnitude)
+
+
 def road_force(mass, gravity, grade, crr, speed, density, drag, area, acceleration):
     slope = grade / 100
     normal = mass * gravity / (1 + slope**2).sqrt()
@@ -424,6 +448,117 @@ def battery_timeline(curve, capacity, initial_soc, load, mode, cutoff, current_l
         time += dt
         soc = max(soc_points[0], soc - current * dt / (36 * capacity))
         energy += power * dt / 3600
+
+
+ACCELERATION_FIELDS = (
+    ("Vehicle mass excluding driver", "kg", "positive"),
+    ("Driver mass", "kg", "nonnegative"),
+    ("Additional equivalent rotating mass", "kg", "nonnegative"),
+    ("Effective rolling radius", "m", "positive"),
+    ("Final drive ratio", "ratio", "positive"),
+    ("Drivetrain efficiency", "fraction", "efficiency"),
+    ("Tire friction coefficient", "ratio", "nonnegative"),
+    ("Driven axle normal-load fraction", "fraction", "efficiency"),
+    ("Gravity", "m/s²", "positive"),
+    ("Uphill grade", "% rise/run", "nonnegative"),
+    ("Rolling coefficient", "ratio", "nonnegative"),
+    ("Air density", "kg/m³", "positive"),
+    ("Drag coefficient", "ratio", "nonnegative"),
+    ("Frontal area", "m²", "positive"),
+    ("Duration", "s", "positive"),
+    ("Time step", "s", "positive"),
+)
+ACCELERATION_ASSUMPTIONS = (
+    "Full-load electric motor torque is interpolated within the entered curve, including zero rpm for launch. "
+    "Overall ratio = selected gear × final drive. Upshifts occur at the highest supplied rpm with instantaneous engagement. "
+    "Available wheel force is limited by μ × driven normal load. The driven axle load fraction is fixed. "
+    "An ideal traction controller reduces transmitted torque when the requested force exceeds grip. "
+    "Physical mass sets weight. Added equivalent rotating mass affects acceleration only. "
+    "Still air, fixed tire radius and motoring efficiency, no load transfer or tire slip dynamics. "
+    "Moving rolling resistance is extended to launch as a screening approximation. "
+    "Compare results using a smaller time step."
+)
+
+
+def acceleration_timeline(entries, curve_csv, ratios_text):
+    """Integrate longitudinal electric vehicle motion from rest within supplied data."""
+    import math
+    from numpy import interp
+    values = {name: float(guardrails.read_field(entries[name], name, domain))
+              for name, _, domain in ACCELERATION_FIELDS}
+    try:
+        ratios = [float(guardrails.read_field(x.strip(), "Gear ratio", "positive"))
+                  for x in ratios_text.split(",")]
+    except ValueError as error:
+        raise ValueError("Enter positive gear ratios separated by commas.") from error
+    if len(ratios) > 12 or any(a <= b for a, b in zip(ratios, ratios[1:])):
+        raise ValueError("Use at most 12 gear ratios in strictly decreasing order.")
+    reader = csv.reader(io.StringIO(curve_csv.strip()))
+    if next(reader, None) != ["rpm", "torque_nm"]:
+        raise ValueError("Torque curve needs the header rpm,torque_nm.")
+    points = []
+    for row in reader:
+        if len(row) != 2:
+            raise ValueError("Each torque curve row needs rpm and torque_nm.")
+        rpm, torque = [float(guardrails.read_field(x, "Torque curve", "nonnegative")) for x in row]
+        if points and rpm <= points[-1][0]:
+            raise ValueError("Torque curve rpm must increase strictly.")
+        points.append((rpm, torque))
+        if len(points) > 1000:
+            raise ValueError("Use at most 1000 torque curve points.")
+    if len(points) < 2 or points[0][0] != 0:
+        raise ValueError("Supply at least two torque curve points, starting at zero rpm for electric launch.")
+    v = values
+    mass = v["Vehicle mass excluding driver"] + v["Driver mass"]
+    inertia = mass + v["Additional equivalent rotating mass"]
+    step, duration = v["Time step"], v["Duration"]
+    if step < .001 or duration / step > 20_000:
+        raise ValueError("Use a step of at least 0.001 s and at most 20,000 time intervals.")
+    radius, final = v["Effective rolling radius"], v["Final drive ratio"]
+    slope = v["Uphill grade"] / 100
+    normal = mass * v["Gravity"] / math.sqrt(1 + slope*slope)
+    grip = v["Tire friction coefficient"] * normal * v["Driven axle normal-load fraction"]
+    rolling = normal * v["Rolling coefficient"]
+    grade = normal * slope
+    axis, torques = zip(*points)
+    time = speed = distance = 0.
+    gear = 0
+    trace = []
+    while True:
+        total_ratio = ratios[gear] * final
+        rpm = speed * total_ratio * 60 / (2*math.pi*radius)
+        if rpm >= axis[-1] * (1-1e-12) and gear < len(ratios)-1:
+            gear += 1
+            continue
+        torque = float(interp(rpm, axis, torques))
+        requested = torque * total_ratio * v["Drivetrain efficiency"] / radius
+        drive = min(requested, grip)
+        drag = .5 * v["Air density"] * v["Drag coefficient"] * v["Frontal area"] * speed**2
+        acceleration = (drive - rolling - grade - drag) / inertia
+        trace.append({"Time (s)": time, "Speed (km/h)": speed*3.6, "Distance (m)": distance,
+                      "Acceleration (m/s²)": acceleration, "Motor speed (rpm)": rpm,
+                      "Motor torque (N·m)": drive * radius / (total_ratio * v["Drivetrain efficiency"]),
+                      "Requested motor torque (N·m)": torque, "Gear": gear+1, "Wheel force (N)": drive,
+                      "Grip limit (N)": grip, "Rolling resistance (N)": rolling,
+                      "Grade resistance (N)": grade, "Drag (N)": drag})
+        if time >= duration:
+            return trace, "Reached the requested duration."
+        if speed == 0 and acceleration <= 0:
+            return trace, "Available traction cannot launch the vehicle at these conditions."
+        if rpm >= axis[-1] * (1-1e-12) and gear == len(ratios)-1:
+            return trace, "Reached the supplied motor rpm limit in the final gear."
+        dt = min(step, duration-time)
+        if acceleration > 0:
+            limit_speed = axis[-1] * 2*math.pi*radius / (60*total_ratio)
+            dt = min(dt, (limit_speed-speed)/acceleration)
+        elif acceleration < 0:
+            dt = min(dt, -speed/acceleration)
+        if dt <= 0 or time+dt == time:
+            return trace, "Reached integration resolution."
+        new_speed = max(0., speed+acceleration*dt)
+        distance += (speed+new_speed)*dt/2
+        time += dt
+        speed = new_speed
 
 
 if __name__ == "__main__":

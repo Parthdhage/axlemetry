@@ -11,7 +11,22 @@ Check electrical power, battery sizing, road loads, gearing, torque and wiring l
 - Linked results and sensitivity graphs
 - Battery discharge traces for constant power, current and resistance
 - Design limits and comparison with a hand-calculated answer
-- Responsive interface with bundled fonts and a Thorfin LinkedIn credit
+- Switchable light and dark themes with responsive controls
+- Calculator categories, selectable input units and a table of calculation steps
+- Input provenance and related-calculator shortcuts
+
+## About
+
+Axlemetry was created by Thorfin to help students understand the vehicle consequences of the values they enter. The About panel contains the engineering references and current model limitations.
+
+
+## Acceleration over time
+
+Select **Vehicle** and add **Vehicle acceleration over time**. **Use example** runs a synthetic electric drivetrain from rest. Supply a zero-rpm motor torque point for launch and increasing rpm points, decreasing gear ratios, final drive, physical mass, optional equivalent rotating mass, road conditions and tire grip. Enter the parameter source beside the curve.
+
+The simulator limits wheel force by the declared driven-axle grip, integrates speed and distance and changes gear at the supplied maximum motor rpm. The chart can display speed, acceleration, distance, gear, motor quantities or road loads. Change an input and select Calculate to compare with the previous successful run. JSON includes both traces. Halve the time step to assess numerical sensitivity.
+
+The model uses instantaneous shifts and fixed driven-axle load fraction. The example is a teaching case. Vehicle-specific acceleration needs independent measurements for validation. [Vehicle dynamics reference](https://www.mathworks.com/help/sdl/ref/vehiclebody.html)
 
 ## Run locally
 
@@ -41,6 +56,14 @@ Open the local URL printed by Streamlit. Enter voltage and current, then select 
 
 **Download JSON** includes completed calculations, inputs, equations, assumptions, sources, links and plotted data. Browser sessions keep their own open calculations. Download the record before closing the session.
 
+## Working with units and evidence
+
+Browse Electrical, Battery, Drivetrain or Vehicle to narrow the calculator list. Open **Input units** before entering values to choose units such as mA, kW, minutes, km/h, inches or efficiency percent. Linked results use the formula's own units.
+
+After calculating, **Show calculation** lists each original value alongside its normalized value. **Assumptions and sources** records the input basis and evidence. **Compare and graph** can compare your result with a measured reference or your own answer and show the relative difference. A zero reference displays the absolute difference.
+
+Open **Use this result next** for compatible follow-up calculations. The added card's source menu connects it to the earlier result.
+
 ## Validation and current limitations
 
 All 18 scalar calculators passed their reference checks. Two shaft-power comparisons agreed with published gearmotor data within the selected tolerance.
@@ -67,9 +90,13 @@ In Community Cloud, select **Create app**, connect the repository and choose:
 - Main file path `app.py`
 - Python version `3.13` in Advanced settings
 
-Select **Deploy**. The root `requirements.txt` lists the four direct Python dependencies with the versions used for verification. Streamlit and Pint install their own supporting packages. The application runs with the supplied theme and bundled fonts.
+Select **Deploy**. The root `requirements.txt` lists the five direct Python dependencies with the versions used for verification. The listed packages install their own supporting dependencies. The application runs with the supplied theme and bundled fonts.
 
 Each visitor has a separate browser session. Download JSON to retain completed calculations before ending the session.
+
+### Search visibility
+
+Set the deployed app to Public and keep a stable subdomain. The app uses a descriptive browser title and native Streamlit text describing the calculator topics. Add the deployed address to the repository's About website field and link to it in public project posts. Streamlit describes weekly indexing for public apps. Search-engine inclusion and ranking depend on the search provider. Check discovery by searching for `site:your-app.streamlit.app`. [Streamlit indexing guidance](https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app/indexability)
 
 [Streamlit Community Cloud dependency documentation](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies)
 
@@ -78,8 +105,8 @@ Each visitor has a separate browser session. Download JSON to retain completed c
 For a container:
 
 ```sh
-docker build -t axlemetry:0.3.1-rc1 .
-docker run --rm -p 127.0.0.1:8501:8501 axlemetry:0.3.1-rc1
+docker build -t axlemetry:0.5.1-rc1 .
+docker run --rm -p 127.0.0.1:8501:8501 axlemetry:0.5.1-rc1
 ```
 
 The container listens on port 8501 and provides a health endpoint at `/_stcore/health`. Configure HTTPS and WebSocket forwarding on the hosting platform.
@@ -91,5 +118,3 @@ The container listens on port 8501 and provides a health endpoint at `/_stcore/h
 - `app.py` provides the calculation interface.
 - `ui/` contains styles, bundled fonts and their licenses.
 - `docs/` contains assumptions and reproducible hardware comparisons.
-
-[Thorfin · LinkedIn](https://www.linkedin.com/in/parthdhage/)

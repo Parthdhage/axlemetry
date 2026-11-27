@@ -25,6 +25,14 @@ Axlemetry checks equations for general vehicle design. The workspace takes opera
 | Wiring voltage drop | A uniform conductor uses geometry and resistivity at a specified temperature, with contact resistance in series. | Use the complete current loop. Current and temperature can change. Ampacity depends on installation and thermal evidence. |
 | Battery discharge timeline | Integrate current to update SOC and integrate terminal power to update delivered energy. Interpolate pack OCV and resistance within the supplied SOC curve. | Supply a pack-level curve, effective capacity, initial SOC, cutoff, current limit, duration and time step. Inspect the plotted variables. Halve the time step and check sensitivity, especially near cutoff. |
 
+## Electric vehicle acceleration
+
+The acceleration card uses a motor torque curve beginning at zero rpm and gear ratios supplied in decreasing order. It calculates motor rpm from rolling speed and overall ratio, interpolates torque, and limits transmitted force by the entered tire coefficient and driven-axle normal-load fraction. An ideal traction controller reduces applied torque when requested force exceeds grip. The trace shows both requested and applied torque. Road loads use physical vehicle and driver mass. Additional equivalent rotating mass affects only inertial acceleration.
+
+The integrator holds acceleration over each time interval, updates speed with a forward Euler step, and integrates distance using the average of the start/end speeds. It clips an interval at a gear's rpm boundary before making an instantaneous upshift. In the final gear it stops at the supplied maximum motor rpm. It preserves the previous successful run for a chart comparison. Changes in motor temperature, battery voltage, shifting delay, clutch behavior, dynamic axle transfer and tire slip need additional models. The torque curve must already describe the relevant operating conditions.
+
+Analytical checks cover constant force, constant acceleration and distance, rotating equivalent mass, grip limitation, rpm boundaries and gear changes. These checks establish numerical behavior for stated assumptions. Field acceleration accuracy remains unvalidated. [Vehicle dynamics equations](https://www.mathworks.com/help/sdl/ref/vehiclebody.html)
+
 ## What students should see in the battery trace
 
 The C-rate is current divided by the entered Ah capacity. For an ideal 800 W terminal load, falling from 50 V to 40 V raises current from 16 A to 20 A, or 2 C to 2.5 C on an 8 Ah basis. At fixed current C-rate stays constant. A fixed resistance draws less current as its terminal voltage falls. The capability to sustain a load also depends on the actual battery and controller limits.

@@ -1,0 +1,74 @@
+:root {
+  --ax-background: #101721;
+  --ax-panel: #182330;
+  --ax-inset: #111b28;
+  --ax-text: #edf3fb;
+  --ax-muted: #b6c4d6;
+  --ax-line: #45566d;
+  --ax-accent: #9fc3ff;
+  --ax-primary: #2463ba;
+}
+.stApp { background: var(--ax-background); color-scheme: dark; }
+.stApp .ax-hero {
+  background: linear-gradient(115deg, #192636 30%, #263e60 100%);
+  border-color: var(--ax-line);
+}
+.stApp [data-testid="stVerticalBlock"][class*="st-key-calculation_card_"],
+.stApp .st-key-calculation_flow { background: var(--ax-panel); }
+.stApp [data-testid="stExpander"] details,
+.stApp [data-testid="stMetric"] { background: #1b2b41; border-color: #506d96; }
+.stApp [data-testid="stMetricValue"],
+.stApp [data-testid="stMetricValue"] > div { color: var(--ax-accent); }
+.stApp [data-testid="stTextInput"] input,
+.stApp [data-testid="stTextArea"] textarea,
+.stApp [data-testid="stSelectbox"] input {
+  color-scheme: dark;
+  color: var(--ax-text) !important;
+  -webkit-text-fill-color: var(--ax-text) !important;
+  background-color: var(--ax-inset) !important;
+  caret-color: var(--ax-accent);
+}
+.stApp :is(input,textarea)::placeholder {
+  color: #b0bfd1 !important;
+  -webkit-text-fill-color: #b0bfd1 !important;
+}
+.stApp :is(input,textarea):autofill {
+  box-shadow: 0 0 0 1000px var(--ax-inset) inset;
+  -webkit-text-fill-color: var(--ax-text) !important;
+}
+.stApp [data-testid="stSelectbox"] [data-baseweb="select"] > div:first-child {
+  background: var(--ax-inset);
+  -webkit-text-fill-color: var(--ax-text);
+}
+.stApp div[data-testid="stButton"] button,
+.stApp div[data-testid="stDownloadButton"] button,
+.stApp [data-testid="stLinkButton"] a {
+  background: #253750;
+  color: var(--ax-text);
+  border-color: #728db0;
+}
+.stApp div[data-testid="stButton"] button[kind="primary"] { background: #245fb0; }
+.stApp [data-testid="stAlert"] [role="alert"] { background: #233a56; }
+.stApp .ax-signature { background: transparent; color: var(--ax-muted); }
+.stApp [data-testid="stRadio"] p,
+.stApp [data-testid="stCheckbox"] p { color: var(--ax-text); }
+.stApp [data-testid="stTooltipIcon"] svg { color: var(--ax-accent); }
+.stApp [data-testid="stTooltipIcon"],
+.stApp [data-testid="stTooltipIcon"] *,
+.stApp [data-testid="stTooltipHoverTarget"] svg { color: var(--ax-accent) !important; }
+.stApp [data-testid="stText"],
+.stApp [data-testid="stText"] *,
+.stApp .stText,
+.stApp .stText * { color: var(--ax-muted) !important; }
+.stApp [data-testid="stDialog"] [role="dialog"] {
+  background: var(--ax-panel);
+  color: var(--ax-text);
+  border: 1px solid var(--ax-line);
+}
+div[data-baseweb="popover"] ul, div[data-baseweb="popover"] [role="listbox"],
+div[data-baseweb="popover"] [role="option"],
+div[data-baseweb="tooltip"] {
+  background: #182638;
+  color: #edf3fb;
+}
+.stApp [data-testid="stCode"] pre { background: #111b28; color: #edf3fb; }

@@ -66,7 +66,7 @@ Open **Use this result next** for compatible follow-up calculations. The added c
 
 ## Validation and current limitations
 
-All 18 scalar calculators passed their reference checks. Two shaft-power comparisons agreed with published gearmotor data within the selected tolerance.
+The committed test suite checks all 18 scalar calculators against reference answers and covers input domains, conversion, battery behavior and acceleration. Run `python -m unittest discover -s tests -v` after installing requirements. Two shaft-power comparisons agreed with published gearmotor data within the selected tolerance.
 
 The battery model passed 15 of 22 comparisons with published cell-energy measurements. Seven points exceeded the project tolerance. Battery prediction improvements are planned for the next version. Use the present discharge model for exploratory calculations with the stated assumptions.
 
@@ -118,3 +118,7 @@ The container listens on port 8501 and provides a health endpoint at `/_stcore/h
 - `app.py` provides the calculation interface.
 - `ui/` contains styles, bundled fonts and their licenses.
 - `docs/` contains assumptions and reproducible hardware comparisons.
+
+## Maintenance explanation
+
+The previously missing .streamlit/config.toml is now tracked, so the Docker COPY and deployment instructions refer to a real file. The development container uses Python 3.13 and keeps Streamlit's normal CORS/XSRF protections enabled. The numerical tests are committed instead of described only in prose. These are software checks; they do not turn the exploratory battery model into a validated pack-design tool. See [change notes](docs/CHANGES.md).

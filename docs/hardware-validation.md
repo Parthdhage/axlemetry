@@ -1,6 +1,6 @@
 # Hardware comparison and release decision
 
-**0.3.1-rc1 · Hold public engineering deployment.** Seven of 22 constant-current battery energy comparisons missed the screening tolerance. The two gearmotor comparisons passed. The software can be used locally for evaluation.
+**0.5.1-rc1 · Exploratory model; hold public engineering use of battery predictions.** Seven of 22 constant-current battery energy comparisons missed the screening tolerance. The two gearmotor comparisons passed. The software can be used locally for evaluation.
 
 | Case | Within tolerance | Largest absolute discrepancy |
 | --- | ---: | ---: |
@@ -24,6 +24,6 @@ Run `python docs/check_hardware.py` with the project environment. The script cal
 
 ## Software and UI coverage
 
-- Checked all 18 scalar calculators against hand-computable reference results and rejected 295 invalid field cases. Exercised linked results, upstream removal, synthetic examples, all three battery load modes, cutoff and JSON export.
+- The committed tests/test_calculations.py checks all 18 scalar cards against reference answers, invalid field domains, unit conversion and linked results, three ideal battery load modes, modeled current/power limits, and analytical acceleration/gear-change behavior. Run `python -m unittest discover -s tests -v`; it prints the actual invalid-input case count. Earlier uncommitted checks are not presented as a runnable suite.
 - Browser checks entered voltage and current, pressed Calculate and obtained 800 W at widths of 360, 390, 768 and 1440 CSS pixels with no page-width overflow. The browser reported dark input text and a white editable surface for both single-line entries and the battery CSV editor.
 - Scope limits include the two characterized cell types, constant-current energy to cutoff and two gearmotor points. Constant-power and resistive discharge passed numerical behavior checks. Physical time traces for those modes, field measurements of road load and real pack or vehicle predictions remain unvalidated. Browser viewport emulation covers layout and interaction. Physical handset behavior requires device testing.

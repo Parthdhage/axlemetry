@@ -122,3 +122,5 @@ The container listens on port 8501 and provides a health endpoint at `/_stcore/h
 ## Maintenance explanation
 
 The previously missing .streamlit/config.toml is now tracked, so the Docker COPY and deployment instructions refer to a real file. The development container uses Python 3.13 and keeps Streamlit's normal CORS/XSRF protections enabled. The numerical tests are committed instead of described only in prose. These are software checks; they do not turn the exploratory battery model into a validated pack-design tool. See [change notes](docs/CHANGES.md).
+
+For the existing narrowly scoped rulebook and controller predicates, see [guardrail scope and testing](docs/rulebook-guardrails.md). Software tests are not physical or competition certification.
